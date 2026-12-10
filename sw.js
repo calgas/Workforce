@@ -4,7 +4,7 @@
 // the server are never cached. 13.x caches (face-scanning models, kiosk) are
 // removed.
 const CACHE_PREFIX = 'calgaswf-shell-';
-const CACHE_VERSION = CACHE_PREFIX + 'v3';
+const CACHE_VERSION = CACHE_PREFIX + 'v4';
 const MEDIA_CACHE = 'calgaswf-static-v1';
 const SHELL = ['./', './index.html', './manifest.json'];
 
