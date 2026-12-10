@@ -1,6 +1,6 @@
 {
-  "name": "CALGAS Workforce",
-  "short_name": "CALGAS HR",
+  "name": "Workforce",
+  "short_name": "Workforce",
   "description": "Attendance, leave and payslips for CALGAS Capacitors — Navsari, Gujarat",
   "start_url": "./index.html",
   "scope": "./",
