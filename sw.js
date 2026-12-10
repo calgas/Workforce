@@ -4,7 +4,7 @@
 // the server are never cached. 13.x caches (face-scanning models, kiosk) are
 // removed.
 const CACHE_PREFIX = 'calgaswf-shell-';
-const CACHE_VERSION = CACHE_PREFIX + 'v2';
+const CACHE_VERSION = CACHE_PREFIX + 'v3';
 const MEDIA_CACHE = 'calgaswf-static-v1';
 const SHELL = ['./', './index.html', './manifest.json'];
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // The PDF reader, fonts, logo and ExcelJS change only with their file name: cache first.
-  if ((url.origin === location.origin && /\/(vendor|fonts|logo)\//.test(url.pathname)) || url.hostname === 'cdnjs.cloudflare.com') {
+  if ((url.origin === location.origin && /\/(vendor|fonts|logo|icons)\//.test(url.pathname)) || url.hostname === 'cdnjs.cloudflare.com') {
     e.respondWith(caches.open(MEDIA_CACHE).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
@@ -48,7 +48,8 @@ self.addEventListener('fetch', e => {
 // If that fails, a plain line shows instead. Open pages are told, so their
 // bell catches up.
 const PUSH_CACHE = 'calgas-wf-push';
-const ICON = new URL('logo/icon-192.png', self.registration.scope).href;
+const ICON = new URL('icons/icon-192.png', self.registration.scope).href;
+const BADGE = new URL('icons/badge-96.png', self.registration.scope).href;
 
 async function latestNotification() {
   const cache = await caches.open(PUSH_CACHE);
@@ -68,7 +69,7 @@ async function latestNotification() {
 
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
-    let title = 'CALGAS Workforce', options = { body: 'Something needs a look. Open the app to see it.', icon: ICON, badge: ICON, tag: 'wf-notification', data: {} };
+    let title = 'CALGAS Workforce', options = { body: 'Something needs a look. Open the app to see it.', icon: ICON, badge: BADGE, tag: 'wf-notification', data: {} };
     try {
       const d = await latestNotification();
       const n = d && d.items && d.items[0];
@@ -76,7 +77,7 @@ self.addEventListener('push', (e) => {
         title = n.Title;
         options = {
           body: n.Body + (d.unread > 1 ? '\n(' + (d.unread - 1) + ' more unread)' : ''),
-          icon: ICON, badge: ICON, tag: n.ID, timestamp: Number(n.Created_At) || Date.now(),
+          icon: ICON, badge: BADGE, tag: n.ID, timestamp: Number(n.Created_At) || Date.now(),
           data: { link: n.Link || '', id: n.ID }
         };
         if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge(d.unread).catch(() => {});
