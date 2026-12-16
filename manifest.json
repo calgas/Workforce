@@ -1,7 +1,7 @@
 {
   "name": "Workforce",
   "short_name": "Workforce",
-  "description": "Attendance, leave and payslips for CALGAS Capacitors — Navsari, Gujarat",
+  "description": "Attendance, leave and payslips for CALGAS Capacitors \u2014 Navsari, Gujarat",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -11,7 +11,6 @@
   ],
   "background_color": "#15181d",
   "theme_color": "#15181d",
-  "orientation": "any",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -49,7 +48,7 @@
     {
       "name": "Attendance register",
       "short_name": "Register",
-      "description": "Today’s register",
+      "description": "Today\u2019s register",
       "url": "./index.html#/register",
       "icons": [
         {
