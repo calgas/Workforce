@@ -10,6 +10,17 @@ Dispatch and Calgas Tasks: side panel with counts, the Syncing panel, the bell a
 notifications, forms that close only by Cancel, install and update cards, zoom, dark theme,
 Feedback, About and Apps. It keeps its own logins (the `Users` tab).
 
+**Version 15.0 (23 Dec 2026): employee records and documents.** The Personal Information Form
+(CMPL/HR/F-06) is kept as data for each employee, with the signed form and their other papers attached.
+
+- **HR / Admin → Employees**: where each form stands, documents out of 9, and a page per person: details by
+  section (Aadhaar, PAN, account and UAN masked until the eye is pressed), the form's documents checklist, HR remarks,
+  *Print form* (the F-06 layout, filled). *Edit details* shows the scan beside the boxes and follows the section
+  being typed. *Attach scanned forms* takes many PDFs at once and matches them to people by file name.
+- **Employee → My profile**: *My details* (fill in or correct, declaration, send to HR) and *Documents* (view,
+  download, add). Changes wait until HR accepts them, old beside new; files marked *HR only* aren't shown.
+- The gate roles see none of it. The page keeps records in memory only, never on the device.
+
 ---
 
 ## What each role can do
