@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="app-version" content="15.0.0">
+<meta name="app-version" content="15.0.1">
 <meta name="theme-color" content="#15181d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1290,7 +1290,7 @@ button.tick { background: none; padding: 0; font: inherit; cursor: pointer; } bu
 /* the scan */
 .re-scan { position: sticky; top: 0; height: calc(var(--vh) / var(--app-zoom) - 116px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; } .re-scan-h { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line-soft); } .re-scan-h select.input { flex: 1; min-width: 0; height: 34px; min-height: 0; font-size: 13px; padding-top: 0; padding-bottom: 0; } .scan-fold { display: none; }
 .scan-host, .doc-view { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; } .sv-bar { position: absolute; right: 18px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 3px; box-shadow: var(--shadow); font-size: 12.5px; } .sv-n { padding: 0 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; } .idle > .sv-bar { display: none; }
-.sv-body { flex: 1; overflow: auto; position: relative; background: var(--line-soft); padding: 10px; overscroll-behavior: contain; } .sv-page { background: #fff; margin: 0 auto 10px; box-shadow: var(--shadow-sm); } .sv-page canvas { width: 100%; height: 100%; display: block; } .sv-body .empty .icon { width: 30px; height: 30px; color: var(--copper); display: block; margin: 0 auto 8px; } .sv-body .empty { padding: 60px 24px; } .sv-body .empty p { max-width: 340px; margin: 6px auto 16px; font-size: 13px; }
+.sv-body { flex: 1; overflow: auto; overflow-y: scroll; position: relative; background: var(--line-soft); padding: 10px; overscroll-behavior: contain; } .sv-page { background: #fff; margin: 0 auto 10px; box-shadow: var(--shadow-sm); } .sv-page canvas { width: 100%; height: 100%; display: block; } .sv-body .empty .icon { width: 30px; height: 30px; color: var(--copper); display: block; margin: 0 auto 8px; } .sv-body .empty { padding: 60px 24px; } .sv-body .empty p { max-width: 340px; margin: 6px auto 16px; font-size: 13px; }
 .modal.viewer { max-width: 960px; height: calc(var(--vh) / var(--app-zoom) - 40px); }
 
 .prompt { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 16px; border-color: var(--copper); } .prompt .k-ico { width: 38px; height: 38px; flex: none; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--copper-soft); color: var(--copper); } .prompt .grow { flex: 1; min-width: 0; } .prompt small { display: block; color: var(--ink-soft); font-size: 12.5px; }
@@ -2833,7 +2833,7 @@ const CalgasNav = (function () {
    Batch Card Tracker, Orders & Dispatch and Calgas Tasks share.
    ========================================================================= */
 
-const APP_VERSION = '15.0.0';
+const APP_VERSION = '15.0.1';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyzzXHy6FuhZ2ht8WAifvD2hAWJTCoqmlhyq3FwN_hUnBjtIgaEWm1PKXT6dMz8XfpF/exec';
 const APP_URL = 'https://calgas.github.io/Workforce/';
 const SESSION_KEY = 'wf_session';
@@ -4866,7 +4866,7 @@ function renderEmployees(r) {
   return `<div class="page-head"><div><p style="margin:0">${plural(all.length, 'employee')}. Open one for their personal information form, documents and pay.</p></div>
       <div class="head-btns"><button class="btn btn-ghost" data-act="empbulk">${ico('list')}Paste a list</button><button class="btn btn-ghost" data-act="empadd">${ico('plus')}Add an employee</button><a class="btn btn-primary" href="#/employees/attach">${ico('upload')}Attach scanned forms</a></div></div>
     <div class="toolbar"><input class="input" id="empQ" placeholder="Search name, ID, department or mobile" value="${esc(S.view.empQ || '')}" style="max-width:320px" autocomplete="off"><div class="seg seg-n">${chips}</div></div>
-    ${nudge.length && (f === 'none' || f === '') ? `<div class="note rec-note"><span>${plural(nudge.length, 'form')} not in yet${noLogin ? ` (${noLogin} of them ${noLogin === 1 ? 'has' : 'have'} no login${isAdmin() ? '' : ': an Admin makes one in App logins'})` : ''}. Attach the paper form, or let them fill it in on their phone.</span>${noLogin < nudge.length ? `<button class="btn btn-ghost btn-sm" data-act="empask">${ico('bell')}Remind them</button>` : ''}</div>` : ''}
+    ${nudge.length && (f === 'none' || f === '') ? `<div class="note rec-note"><span>${plural(nudge.length, 'form')} not in yet${noLogin ? ` (${nudge.length === 1 ? 'this person has' : noLogin + ' of them ' + (noLogin === 1 ? 'has' : 'have')} no login${isAdmin() ? '' : ': an Admin makes one in App logins'})` : ''}. Attach the paper form, or let them fill it in on their phone.</span>${noLogin < nudge.length ? `<button class="btn btn-ghost btn-sm" data-act="empask">${ico('bell')}Remind them</button>` : ''}</div>` : ''}
     <div class="card"><div class="tbl-wrap"><table class="tbl emp-tbl"><thead><tr>${thSort('emp', 'name', 'Name')}${thSort('emp', 'id', 'ID')}${thSort('emp', 'state', 'Form')}${thSort('emp', 'docs', 'Documents')}${thSort('emp', 'shift', 'Shift', 'desk-col')}${thSort('emp', 'leaveBal', 'Leave bal.', 'num desk-col')}${thSort('emp', 'gross', 'Gross', 'num desk-col')}</tr></thead>
       <tbody>${rows || `<tr><td colspan="7" class="empty">${f && !q ? 'No one is in this group now.' : 'No one matches.'}</td></tr>`}</tbody></table></div></div>`;
 }
