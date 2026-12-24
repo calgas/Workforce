@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="app-version" content="15.0.1">
+<meta name="app-version" content="15.1.0">
 <meta name="theme-color" content="#15181d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1316,6 +1316,15 @@ button.tick { background: none; padding: 0; font: inherit; cursor: pointer; } bu
   .pend-rows > div, .pend-rows.first > div { grid-template-columns: 1fr; gap: 1px; padding: 8px 14px; } .rec-note { flex-wrap: wrap; } .bulk-r { grid-template-columns: 1fr 1fr; padding: 12px 14px; } .bulk-r .bf { grid-column: 1 / -1; } .bulk-r > :last-child { grid-column: 1 / -1; }
   .recform .form-grid { grid-template-columns: 1fr; } .recform input, .recform textarea, .recform select { font-size: 16px; } .fs { padding: 14px; } body:has(.formbar) #toasts { bottom: 196px; } .formbar { bottom: 6px; padding: 10px 12px; flex-wrap: wrap; } .formbar b { flex: 1 0 100%; font-size: 12.5px; } .formbar .btn { flex: 1; padding: 0 8px; } .doc { margin-left: 0; } .prompt { flex-wrap: wrap; } .prompt .btn { width: 100%; } .seg.ptabs { width: 100%; } .seg.ptabs a { flex: 1; text-align: center; padding: 8px 6px; } .modal.viewer { height: 92vh; }
 }
+/* Make logins (15.1) */
+.ml-tbl td { vertical-align: middle; }
+.ml-tbl .input { min-width: 130px; width: 100%; }
+.ml-tbl input[type=checkbox] { width: 18px; height: 18px; }
+@media (max-width: 640px) {
+  .ml-tbl thead { display: none; } .ml-tbl, .ml-tbl tbody, .ml-tbl tr { display: block; width: 100%; min-width: 0 !important; }
+  .ml-tbl tr { display: grid; grid-template-columns: 30px 1fr; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .ml-tbl td { padding: 0; border: 0; } .ml-tbl td:nth-child(n+3) { grid-column: 2; } .ml-tbl .input { font-size: 16px; }
+}
 </style>
 </head>
 <body>
@@ -2544,8 +2553,9 @@ const CalgasNav = (function () {
         (P.customers || []).map((c) => rec('od', 'people', c.Name, [c.Bill_City, c.GSTIN].filter(Boolean).join(' · '), 'Customer', '#/customers'))
         // A product: every order that has it.
         , products(P)),
-    stock: (P) => [['fgMaster', 'FG', 'fg'], ['rmMaster', 'RM', 'rm'], ['tradeMaster', 'Trade', 'trade']].reduce((a, k) => a.concat((P[k[0]] || []).filter((r) => !/^(false|no|0)$/i.test(String(r.Active))).map((r) => {
-      const code = r[k[1] + '_Code'] || r.Trade_Code || r.Code; return code ? rec('stock', 'box', code, r[k[1] + '_Name'] || r.Trade_Name || '', k[1] + ' item', '#item=' + k[2] + ':' + encodeURIComponent(code)) : null; }).filter(Boolean)), [])
+    stock: (P) => [['fgMaster', 'FG', 'fg'], ['rmMaster', 'RM', 'rm'], ['tradeMaster', 'Trade', 'trade'],
+        ['rdMaster', 'R&D', 'rd'], ['elecMaster', 'Electrical', 'elec'], ['maintMaster', 'Maintenance', 'maint'], ['hrMaster', 'HR & Canteen', 'hr']].reduce((a, k) => a.concat((P[k[0]] || []).filter((r) => !/^(false|no|0)$/i.test(String(r.Active))).map((r) => {
+      const code = r[k[1] + '_Code'] || r.Trade_Code || r.Item_Code || r.Code; return code ? rec('stock', 'box', code, r[k[1] + '_Name'] || r.Trade_Name || r.Item_Name || '', k[1] + ' item', '#item=' + k[2] + ':' + encodeURIComponent(code)) : null; }).filter(Boolean)), [])
       .concat(((P.indents && P.indents.indents) || []).map((i) => rec('stock', 'slip', i.Indent_No, [i.Department, i.Batch_No, i.Status].filter(Boolean).join(' · '), 'Indent', '#notif=' + encodeURIComponent('indent:' + i.Indent_No))).reverse())
   };
   function prep(l) { l.forEach((x) => { if (x.k === undefined) { x.t = norm(x.title); x.k = x.t + ' ' + norm(x.sub) + ' ' + norm(x.more); } }); return l; }
@@ -2833,7 +2843,7 @@ const CalgasNav = (function () {
    Batch Card Tracker, Orders & Dispatch and Calgas Tasks share.
    ========================================================================= */
 
-const APP_VERSION = '15.0.1';
+const APP_VERSION = '15.1.0';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyzzXHy6FuhZ2ht8WAifvD2hAWJTCoqmlhyq3FwN_hUnBjtIgaEWm1PKXT6dMz8XfpF/exec';
 const APP_URL = 'https://calgas.github.io/Workforce/';
 const SESSION_KEY = 'wf_session';
@@ -2947,6 +2957,7 @@ function syncLabel(action, p) {
     case 'updateEmpDoc': return 'Saving a document’s details';
     case 'removeEmpDoc': return 'Removing a document';
     case 'getUsers': return 'Loading app logins';
+    case 'makeLogins': return 'Making logins';
     case 'saveUser': return 'Saving login ' + ((p.user && p.user.username) || '');
     case 'deleteUser': return 'Deleting login ' + (p.username || '');
     case 'changeMyPassword': return 'Changing your password';
@@ -4760,18 +4771,25 @@ function fmtSize(n) { return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024))
 function loadRecords(force) {
   if (PPL.busy.list || (!force && PPL.list && Date.now() - PPL.listAt < 45000)) return;
   PPL.busy.list = true;
-  api('getEmpRecords', {}).then(r => {
+  const t0 = Date.now();
+  api('getEmpRecords', { full: true }).then(r => {
     PPL.list = {}; r.records.forEach(x => { PPL.list[x.id] = x; }); PPL.listAt = Date.now();
+    // Every record comes with the list (in memory only), so one opens at once;
+    // its page still asks for the newest. The photo comes with that.
+    Object.keys(r.full || {}).forEach(id => {
+      const had = PPL.rec[id]; if (PPL.busy['save:' + id] || PPL.busy[id] || recDirty(id) || (had && PPL.at[id] > t0)) return;
+      if (!had || had.rev !== r.full[id].rev || had.docs.length !== r.full[id].docs.length || had.state !== r.full[id].state) { PPL.rec[id] = Object.assign(r.full[id], { photo: had ? had.photo : '' }); PPL.at[id] = 0; }
+    });
     S.D.recordsWaiting = r.records.filter(x => x.state === 'sent' || x.newDocs).length;
   }).catch(e => { if (e.code !== 'SESSION') toast(e.message, true); })
     .finally(() => { PPL.busy.list = false; if (S.D && S.route.page === 'employees' && !holdPage()) keepFocus(render); else if (S.D) renderNav(); });
 }
 function keepFocus(fn) { const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart; fn(); const n = id && document.getElementById(id); if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }
 function loadRecord(key, force) {
-  if (PPL.busy[key] || (!force && PPL.rec[key] && Date.now() - PPL.at[key] < 20000)) return;
+  if (PPL.busy[key] || PPL.busy['save:' + key] || (!force && PPL.rec[key] && Date.now() - PPL.at[key] < 20000)) return;
   PPL.busy[key] = true;
   const was = JSON.stringify(PPL.rec[key] || null);
-  api('getEmpRecord', recParams(key)).then(r => { PPL.rec[key] = r.record; PPL.at[key] = Date.now(); PPL.busy[key] = false; if (S.D && JSON.stringify(r.record) !== was && recOnPage(key) && !recDirty(key)) render(); })
+  api('getEmpRecord', recParams(key)).then(r => { if (PPL.busy['save:' + key]) { PPL.busy[key] = false; return; } PPL.rec[key] = r.record; PPL.at[key] = Date.now(); PPL.busy[key] = false; if (S.D && JSON.stringify(r.record) !== was && recOnPage(key) && !recDirty(key)) render(); })
     .catch(e => { PPL.busy[key] = false; if (e.code === 'SESSION') return; if (!PPL.rec[key]) { PPL.errs[key + ':load'] = e.message; if (recOnPage(key)) render(); } else toast(e.message, true); });
 }
 function recOnPage(key) { const r = S.route; return key === 'me' ? r.page === 'profile' && r.arg !== 'account' : r.page === 'employee' && r.arg === key; }
@@ -5238,19 +5256,31 @@ ACT.fsave = async (el) => {
   const id = el.dataset.e, rec = PPL.rec[id], fields = Object.assign({}, PPL.edits[id] || {}), check = !!el.dataset.check;
   const errs = formErrors(fields); if (Object.keys(errs).length) { showErrors(id, errs); return; }
   if (check && !Object.keys(fields).length && !recFilled_(rec.data).any) { toast('Type in the form first.', true); return; }
-  const done = btnBusy(el);
+  if (PPL.busy['save:' + id]) { toast('Still saving the last change: one moment.'); return; }
+  // Shown as saved at once and finished behind (15.1). If the server says no,
+  // what was typed comes back, on the form, with the reason.
+  const back = Object.assign({}, rec), data = Object.assign({}, rec.data, fields);
+  PPL.busy['save:' + id] = true; savingNow(1);
+  PPL.rec[id] = Object.assign({}, rec, { data, pct: recFilled_(data).pct, state: check ? 'checked' : rec.state === 'none' ? 'filled' : rec.state });
+  delete PPL.edits[id];
+  if (check) go(recHref(id)); else { formBar(id); toast('Saving…'); }
   try {
     const r = await api('saveEmpRecord', { emplId: id, rev: rec.rev, fields, check, clientId: newClientId() });
-    // Anything typed while it was saving stays, still not saved.
-    const now = PPL.edits[id] || {}; Object.keys(fields).forEach(k => { if (same_(now[k], fields[k])) delete now[k]; }); if (!Object.keys(now).length) delete PPL.edits[id];
+    PPL.busy['save:' + id] = false;
     putRecord(id, r.record); loadRecords(true); toast(check ? 'Saved and marked checked.' : 'Saved.', 'ok'); (r.warnings || []).forEach(w => toast(w + ' Check both records.', true)); flushAlerts();
-    if (check && !recDirty(id)) go(recHref(id)); else { done(); formBar(id); }
+    if (S.D && recOnPage(id) && !holdPage()) render(); else if ($('#fbN')) formBar(id);
   } catch (x) {
-    done(); if (x.code === 'SESSION') return;
+    PPL.busy['save:' + id] = false; if (x.code === 'SESSION') return;
+    PPL.rec[id] = back; PPL.edits[id] = Object.assign({}, fields, PPL.edits[id] || {});
+    if (S.D && S.route.page === 'employee' && S.route.arg === id) { if (S.route.sub !== 'edit') go(recHref(id, 'edit')); render(); }
     if (x.fields) showErrors(id, x.fields); else toast(x.message, true);
     if (x.code === 'STALE') { try { const f = await api('getEmpRecord', { emplId: id }); putRecord(id, f.record); render(); toast('The record is up to date now; what you typed is still here. Save again.'); } catch (e) {} }
-  }
+  } finally { PPL.busy['save:' + id] = false; savingNow(-1); }
 };
+// Closing the page while something is still being saved asks first.
+let SAVING = 0;
+function savingNow(d) { SAVING = Math.max(0, SAVING + d); }
+window.addEventListener('beforeunload', e => { if (SAVING) { e.preventDefault(); e.returnValue = ''; } });
 
 /* =========================================================================
    ATTACH MANY: a pile of scans, each matched to its person by the file name
@@ -6068,7 +6098,7 @@ function renderUsers() {
     <td><b>${esc(u.username)}</b>${u.username === me() ? ' <span class="faint">(you)</span>' : ''}</td><td><span class="badge ${u.role === 'Admin' ? 'b-copper' : u.role === 'HR' ? 'b-ok' : 'b-muted'}">${esc(u.role || '—')}</span></td>
     <td>${esc(u.email || '')}</td><td>${u.emplId ? esc(empName(u.emplId)) + ' <span class="tid">' + esc(u.emplId) + '</span>' : '<span class="faint">—</span>'}</td></tr>`).join('') : '';
   return `<div class="page-head"><div><p style="margin:0">Who can sign in to Workforce, and what they can do: <b>Admin</b> everything; <b>HR</b> everything but logins; <b>Security-1 / Security-2 / Standby</b> today’s register (Punch IN / OUT) and history; <b>Employee</b> their own days, payslip and requests.</p></div>
-      <button class="btn btn-primary" data-act="useradd">${ico('plus')}Add a login</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${L && noLogin().length ? `<button class="btn btn-ghost" data-act="usermany">${ico('team')}Make logins (${noLogin().length})</button>` : ''}<button class="btn btn-primary" data-act="useradd">${ico('plus')}Add a login</button></div></div>
     <div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr>${thSort('users', 'username', 'Username')}${thSort('users', 'role', 'Role')}<th>Email (for password resets)</th><th>Employee</th></tr></thead>
       <tbody>${L ? rows || '<tr><td colspan="4" class="empty">No logins.</td></tr>' : '<tr><td colspan="4" class="empty"><span class="spin"></span> Loading…</td></tr>'}</tbody></table></div></div>`;
 }
@@ -6078,6 +6108,51 @@ afterRender.users = () => {
   api('getUsers', {}).then(r => { USERS.list = r.users; }).catch(e => { if (e.code !== 'SESSION') toast(e.message, true); USERS.list = []; })
     .finally(() => { USERS.loading = false; if (S.route.page === 'users') render(); });
 };
+// Employees who can't sign in yet.
+function noLogin() { const has = {}; (USERS.list || []).forEach(u => { if (u.emplId) has[u.emplId] = 1; }); return ((S.D && S.D.employees) || []).filter(e => !has[e.id]).sort((a, b) => azCmp(a.name, b.name)); }
+// A first name nobody has yet; with the employee ID when it is taken.
+function suggestUser(e, taken) {
+  const w = e.name.toLowerCase().replace(/\b(mr|mrs|ms|dr|shri|smt)\.?\s/g, '').split(/[^a-z0-9]+/).filter(x => x.length > 2), id = e.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const tries = [w[0], w[0] && w[1] && w[0] + '.' + w[1], (w[0] || 'emp') + id]; let u = tries.find(x => x && x.length > 2 && !taken[x]) || 'emp' + id;
+  for (let n = 2; taken[u]; n++) u = (w[0] || 'emp') + id + '-' + n;
+  taken[u] = 1; return u;
+}
+/* All logins at once (15.1): a line per employee without one, then a first
+   password mailed to each. Where there is no email it is shown here once. */
+ACT.usermany = async (el) => {
+  const done = btnBusy(el); let recs = {};
+  try { (await api('getEmpRecords', {})).records.forEach(r => { recs[r.id] = r; }); } catch (e) { if (e.code === 'SESSION') return; toast(e.message, true); return; } finally { done(); }
+  const taken = {}; (USERS.list || []).forEach(u => { taken[u.username.toLowerCase()] = 1; });
+  const rows = noLogin().map(e => ({ e, u: suggestUser(e, taken), m: (recs[e.id] && recs[e.id].email) || '' }));
+  const m = openModal(modalHead('App logins', 'Make logins', 'Each person gets their own first password by mail. No email: the password is shown to you once, to hand over.') +
+    `<div class="modal-body"><div class="tbl-wrap"><table class="tbl ml-tbl"><thead><tr><th><input type="checkbox" id="mlAll" checked aria-label="Everyone"></th><th>Employee</th><th>Username</th><th>Email</th></tr></thead><tbody>
+      ${rows.map(r => `<tr data-id="${esc(r.e.id)}"><td><input type="checkbox" class="ml-on" checked aria-label="${esc(r.e.name)}"></td><td><b>${esc(r.e.name)}</b> <span class="tid">${esc(r.e.id)}</span></td><td><input class="input ml-u" value="${esc(r.u)}" maxlength="40" autocomplete="off" autocapitalize="none" aria-label="Username for ${esc(r.e.name)}"></td><td><input class="input ml-m" type="email" value="${esc(r.m)}" maxlength="120" placeholder="None: shown to you" aria-label="Email for ${esc(r.e.name)}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="form-error" id="mlErr"></div></div>
+     <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-ok></button></div>`, { wide: true });
+  const on = () => $$('tr[data-id]', m.el).filter(t => $('.ml-on', t).checked), ok = $('[data-ok]', m.el);
+  const count = () => { const n = on().length, mail = on().filter(t => $('.ml-m', t).value.trim()).length; ok.textContent = n ? 'Make ' + plural(n, 'login') + (mail ? ' and send ' + plural(mail, 'mail') : '') : 'Pick someone'; ok.disabled = !n; };
+  m.el.addEventListener('input', count); m.el.addEventListener('change', e => { if (e.target.id === 'mlAll') $$('.ml-on', m.el).forEach(c => { c.checked = e.target.checked; }); count(); }); count();
+  ok.addEventListener('click', async () => {
+    const err = $('#mlErr', m.el); err.textContent = '';
+    const todo = on().map(t => ({ emplId: t.dataset.id, username: $('.ml-u', t).value.trim(), email: $('.ml-m', t).value.trim() })), made = [];
+    const free = btnBusy(ok); savingNow(1);
+    try {
+      while (todo.length) { const r = await api('makeLogins', { logins: todo.slice(0, 10) }); todo.splice(0, 10); made.push(...r.made); USERS.list = r.users; }
+    } catch (x) { if (x.code === 'SESSION') return; if (!made.length) { err.textContent = x.message; return; } toast(plural(todo.length, 'person', 'people') + ' not done yet: ' + x.message, true); }
+    finally { savingNow(-1); if (ok.isConnected) { free(); count(); } }
+    m.close(); PPL.listAt = 0; render(); loginsMade(made);
+  });
+};
+function loginsMade(made) {
+  const hand = made.filter(x => !x.mailed), n = made.length - hand.length;
+  if (!hand.length) { toast(plural(n, 'login') + ' made and mailed.', 'ok'); return; }
+  const m = openModal(modalHead('App logins', 'Hand these over', (n ? plural(n, 'login') + ' mailed. ' : '') + 'No mail went to these. The passwords are shown only now: print or copy them before closing.') +
+    `<div class="modal-body"><div class="tbl-wrap"><table class="tbl" id="mlHand"><thead><tr><th>Employee</th><th>Username</th><th>First password</th></tr></thead><tbody>${hand.map(x => `<tr><td><b>${esc(x.name)}</b> <span class="tid">${esc(x.emplId)}</span></td><td class="mono">${esc(x.username)}</td><td class="mono">${esc(x.password || '')}</td></tr>`).join('')}</tbody></table></div></div>
+     <div class="modal-foot"><button class="btn btn-ghost" data-copy>Copy</button><button class="btn btn-primary" data-close>Done</button></div>`);
+  $('[data-copy]', m.el).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(hand.map(x => [x.name, x.username, x.password].join('\t')).join('\n')); toast('Copied.', 'ok'); } catch (e) { toast('Copying isn’t allowed here: select the table instead.', true); }
+  });
+}
 ACT.useradd = () => openUserForm(null);
 ACT.useredit = (el) => openUserForm((USERS.list || []).find(u => u.username === el.dataset.u));
 // preset: a new login for a person already chosen; then: what to do once saved
