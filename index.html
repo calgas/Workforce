@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="app-version" content="15.1.0">
+<meta name="app-version" content="15.1.1">
 <meta name="theme-color" content="#15181d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1432,7 +1432,7 @@ button.tick { background: none; padding: 0; font: inherit; cursor: pointer; } bu
       <h2 class="phone-only" id="pageTitlePhone" style="flex:0 1 auto"></h2>
       <div class="search" id="searchBox">
         <svg class="icon"><use href="#i-search"/></svg>
-        <input id="searchInput" placeholder="Find an employee or ID" autocomplete="off" aria-label="Search">
+        <input id="searchInput" name="find-employee" placeholder="Find an employee or ID" autocomplete="off" aria-label="Search">
         <div class="search-pop hidden" id="searchPop"></div>
       </div>
       <div class="sync-wrap"><button type="button" class="sync" id="sync" aria-haspopup="dialog" aria-expanded="false" title="See what is being saved or loaded"><i></i><span id="syncText">Up to date</span></button>
@@ -2485,11 +2485,15 @@ const CalgasShell = (function () {
    - Search (Ctrl K, or /): pages, things to do, and every batch, order, item,
      indent, dispatch and customer — of all three apps, from the copies kept
      on this device, so it answers as you type.
+   - 24 Dec 2026: Product Library, Tasks and CapHub too. These give their own
+     records (records()); Tasks and CapHub have their own sign-in, so they
+     look only in themselves (alone).
    ========================================================================= */
 const CalgasNav = (function () {
   'use strict';
-  const SITE = { stock: 'https://calgas.github.io/Stock-Management/', od: 'https://calgas.github.io/Orders-Dispatch/', bct: 'https://calgas.github.io/Batch-Card-Tracker/' };
-  const NAMES = { stock: 'Stock Management', od: 'Orders & Dispatch', bct: 'Batch Card Tracker' };
+  const SITE = { stock: 'https://calgas.github.io/Stock-Management/', od: 'https://calgas.github.io/Orders-Dispatch/', bct: 'https://calgas.github.io/Batch-Card-Tracker/',
+    pl: 'https://calgas.github.io/Product-Library/', tasks: 'https://calgas.github.io/Tasks/', caphub: 'https://calgas.github.io/CapHub/' };
+  const NAMES = { stock: 'Stock Management', od: 'Orders & Dispatch', bct: 'Batch Card Tracker', pl: 'Product Library', tasks: 'Calgas Tasks', caphub: 'CapHub' };
   let C = null, pal = null, list = [], idx = 0, others = {}, lastFocus = null;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const svg = (d, w) => '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -2560,7 +2564,7 @@ const CalgasNav = (function () {
   };
   function prep(l) { l.forEach((x) => { if (x.k === undefined) { x.t = norm(x.title); x.k = x.t + ' ' + norm(x.sub) + ' ' + norm(x.more); } }); return l; }
   async function readOthers() {
-    const u = String(C.user() || '').toLowerCase(); if (!u) return;
+    const u = String(C.user() || '').toLowerCase(); if (!u || C.alone) return;
     for (const app of Object.keys(READ)) {
       if (app === C.app) continue;
       try { const kept = await CalgasSync.get('data:' + app + ':' + u); if (kept && kept.parts) others[app] = prep(READ[app](kept.parts)); } catch (e) {}
@@ -2576,7 +2580,9 @@ const CalgasNav = (function () {
     }
     return out.sort((a, b) => b[0] - a[0]).slice(0, n).map((y) => y[1]);
   }
-  const RECENT = () => 'calgas_recent:' + String(C.user() || '').toLowerCase();
+  // An app that gives its own records keeps its own recent list: the other
+  // apps' pages don't know where to open them.
+  const RECENT = () => 'calgas_recent:' + (C.records ? C.app + ':' : '') + String(C.user() || '').toLowerCase();
   const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT()) || '[]'); } catch (e) { return []; } };
   function remember(x) { if (!x.hash) return; try { localStorage.setItem(RECENT(), JSON.stringify([{ app: x.app, icon: x.icon, title: x.title, sub: x.sub, tag: x.tag, hash: x.hash }].concat(recent().filter((r) => !(r.app === x.app && r.hash === x.hash))).slice(0, 7))); } catch (e) {} }
 
@@ -2585,7 +2591,7 @@ const CalgasNav = (function () {
     const q = norm(raw), words = String(raw).split(/\s+/).map(norm).filter(Boolean);
     const pages = C.pages().map((p) => Object.assign({ icon: 'page', kind: 'page' }, p)), acts = C.actions().map((a) => Object.assign({ icon: 'plus', kind: 'act' }, a));
     if (!q) return [['Recent', recent().map((r) => Object.assign({}, r, { icon: r.icon || 'clock' }))], ['Do', acts], ['Go to', pages]].filter((g) => g[1].length);
-    const own = found(prep(READ[C.app](C.parts() || {})), q, words, 7), out = [];
+    const own = found(prep(C.records ? C.records() : READ[C.app](C.parts() || {})), q, words, 7), out = [];
     prep(pages); prep(acts);
     const a = found(acts, q, words, 4), p = found(pages, q, words, 5);
     const own1 = C.app === 'od' && ((C.parts() || {}).batches || []).some((b) => norm(b.Batch_No) === q);
@@ -2597,13 +2603,14 @@ const CalgasNav = (function () {
     const top = (a.concat(p)).some((x) => x.t.indexOf(q) === 0) && !own.some((x) => x.t.indexOf(q) === 0);
     return top ? out.filter((g) => g[0] === 'Do' || g[0] === 'Go to').concat(out.filter((g) => g[0] !== 'Do' && g[0] !== 'Go to')) : out;
   }
+  const HINT = () => C.hint || 'Try a batch or order number, a part code, or a customer’s name.';
   function draw() {
     const box = pal.querySelector('.cn-list'), raw = pal.querySelector('input').value, gs = groups(raw);
     list = []; gs.forEach((g) => g[1].forEach((x) => list.push(x))); idx = Math.min(idx, Math.max(0, list.length - 1));
     let n = -1;
     box.innerHTML = list.length ? gs.map((g) => '<div class="cn-g">' + esc(g[0]) + '</div>' + g[1].map((x) => { n++; return '<div class="cn-it' + (n === idx ? ' on' : '') + '" role="option" id="cnIt' + n + '" data-i="' + n + '" aria-selected="' + (n === idx) + '"><span class="cn-ic">' + svg(I[x.icon] || I.page) + '</span><span class="cn-tx"><b>' + esc(x.title) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>' +
       (x.tag ? '<em>' + esc(x.tag) + '</em>' : '') + '</div>'; }).join('')).join('')
-      : '<div class="cn-none"><b>Nothing matches “' + esc(raw.trim()) + '”</b><span>Try a batch or order number, a part code, or a customer’s name.</span></div>';
+      : '<div class="cn-none"><b>Nothing matches “' + esc(raw.trim()) + '”</b><span>' + esc(HINT()) + '</span></div>';
     pal.querySelector('input').setAttribute('aria-activedescendant', list.length ? 'cnIt' + idx : '');
   }
   function move(d) { if (!list.length) return; idx = (idx + d + list.length) % list.length; pal.querySelectorAll('.cn-it').forEach((el, i) => { el.classList.toggle('on', i === idx); el.setAttribute('aria-selected', i === idx); if (i === idx) el.scrollIntoView({ block: 'nearest' }); }); pal.querySelector('input').setAttribute('aria-activedescendant', 'cnIt' + idx); }
@@ -2637,7 +2644,7 @@ const CalgasNav = (function () {
   }
   function close(quiet) { if (!pal) return; pal.remove(); pal = null; if (!quiet && lastFocus && lastFocus.isConnected) try { lastFocus.focus(); } catch (e) {} }
   function button() {
-    const host = document.querySelector(C.searchHost); if (!host || document.getElementById('cnSearch')) return;
+    const host = C.searchHost && document.querySelector(C.searchHost); if (!host || document.getElementById('cnSearch')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'cnSearch'; b.className = 'cn-search'; b.setAttribute('aria-label', 'Search or jump to'); b.setAttribute('aria-keyshortcuts', 'Control+K');
     b.innerHTML = svg(I.find) + '<span>' + esc(C.placeholder) + '</span><kbd>' + KEY + '</kbd>';
     b.addEventListener('click', () => open());
@@ -2843,7 +2850,7 @@ const CalgasNav = (function () {
    Batch Card Tracker, Orders & Dispatch and Calgas Tasks share.
    ========================================================================= */
 
-const APP_VERSION = '15.1.0';
+const APP_VERSION = '15.1.1';
 const API_URL = 'https://script.google.com/macros/s/AKfycbyzzXHy6FuhZ2ht8WAifvD2hAWJTCoqmlhyq3FwN_hUnBjtIgaEWm1PKXT6dMz8XfpF/exec';
 const APP_URL = 'https://calgas.github.io/Workforce/';
 const SESSION_KEY = 'wf_session';
@@ -3088,8 +3095,10 @@ function sessionEnded(msg) {
   closeAllModals();
   showLogin(msg || 'Your sign-in has ended — please sign in again.');
 }
+// Nothing typed (or filled in by the browser) stays for the next person.
+function clearSearch() { const q = $('#searchInput'); if (q) { q.value = ''; $('#searchPop').classList.add('hidden'); } }
 function showLogin(msg) {
-  hideSplash();
+  hideSplash(); clearSearch();
   $('#appView').classList.add('hidden');
   $('#loginView').classList.remove('hidden');
   loginMode('signin');
@@ -3561,6 +3570,7 @@ function fillMe() {
   CalgasShell.paintProfile();
 }
 function enterApp() {
+  clearSearch();
   $('#loginView').classList.add('hidden');
   $('#appView').classList.remove('hidden');
   // The profile button at the right of the top bar, with the photo (shared/calgas-shell.js).
@@ -6198,9 +6208,10 @@ function accountHtml() {
         <div class="row" style="cursor:default;padding:9px 0"><div class="r-main">Employee</div><div>${e ? esc(e.name) + ' <span class="tid">' + esc(e.id) + '</span>' : '—'}</div></div>
         ${e && e.shift ? `<div class="row" style="cursor:default;padding:9px 0"><div class="r-main">Shift</div><div>${esc(e.shift)} · ${esc(shiftOf(e.shift).start)}–${esc(shiftOf(e.shift).end)}</div></div>` : ''}</div>
       <p class="hint">Username, email and role are changed by an Admin in App logins.</p></div>
-    <div class="card card-pad"><h3 style="margin:0 0 12px">Change password</h3><div style="display:flex;flex-direction:column;gap:12px">
+    <div class="card card-pad"><h3 style="margin:0 0 12px">Change password</h3><form id="pwForm" onsubmit="return false" style="display:flex;flex-direction:column;gap:12px;position:relative">
+      ${/* A form of its own, with the username in it: without that, the browser's saved sign-in puts the username in the nearest text box, the search box. */''}<input type="text" name="username" autocomplete="username" value="${esc(m.username)}" readonly tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none">
       ${['pwCur:Current password:current-password', 'pwNew:New password:new-password', 'pwNew2:New password again:new-password'].map(x => { const [id, l, ac] = x.split(':'); return `<div class="field"><label for="${id}">${l}</label><div class="pw-wrap"><input id="${id}" type="password" autocomplete="${ac}"><button type="button" class="pw-eye" data-eye="${id}" aria-label="Show password">${ico('eye')}</button></div></div>`; }).join('')}
-      <div class="form-error" id="pwErr"></div><div><button class="btn btn-primary" data-act="save-pw">Change password</button></div></div></div>
+      <div class="form-error" id="pwErr"></div><div><button class="btn btn-primary" data-act="save-pw">Change password</button></div></form></div>
   </div>
   <div style="margin-top:16px"><button class="btn btn-soft-bad" data-act="sign-out">${ico('out')}Sign out of this device</button></div>`;
 }
